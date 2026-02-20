@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Passcode Settings</title>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+
+      :root {
+        --bg: #1e1e1e;
+        --bg-sidebar: #181818;
+        --bg-card: #252525;
+        --bg-input: rgba(255,255,255,0.055);
+        --bg-hover: rgba(255,255,255,0.05);
+        --border: rgba(255,255,255,0.08);
+        --accent: #0078d4;
+        --accent-hover: #1a8ae8;
+        --danger: #d43b3b;
+        --danger-hover: #e04848;
+        --success: #2ea043;
+        --text: #e4e4e4;
+        --text-secondary: #999;
+        --text-muted: #555;
+      }
+
+      html, body {
+        background: var(--bg);
+        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+        color: var(--text);
+        height: 100%;
+        overflow: hidden;
+        -webkit-font-smoothing: antialiased;
+        user-select: none;
+      }
+
+      /* ---- Layout ---- */
+      .layout {
+        display: flex;
+        height: 100vh;
+      }
+
+      /* ---- Sidebar ---- */
+      .sidebar {
+        width: 200px;
+        background: var(--bg-sidebar);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        padding: 16px 8px;
+        flex-shrink: 0;
+      }
+
+      .sidebar-title {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        padding: 0 10px;
+        margin-bottom: 8px;
+      }
+
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 13px;
+        color: var(--text-secondary);
+        transition: all 0.12s;
+        border: none;
+        background: none;
+        width: 100%;
+        text-align: left;
+        font-family: inherit;
+      }
+
+      .nav-item:hover { background: var(--bg-hover); color: var(--text); }
+      .nav-item.active { background: rgba(0,120,212,0.12); color: #4da6ff; }
+      .nav-item svg { flex-shrink: 0; }
+
+      /* ---- Main Content ---- */
+      .content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 28px 32px;
+      }
+
+      .content::-webkit-scrollbar { width: 6px; }
+      .content::-webkit-scrollbar-track { background: transparent; }
+      .content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+
+      .page { display: none; }
+      .page.active { display: block; }
+
+      .page-title {
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 4px;
+      }
+
+      .page-subtitle {
+        font-size: 13px;
+        color: var(--text-secondary);
+        margin-bottom: 28px;
+      }
+
+      /* ---- Cards ---- */
+      .card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        margin-bottom: 16px;
+        overflow: hidden;
+      }
+
+      .card-row {
+        display: flex;
+        align-items: center;
+        padding: 16px 20px;
+        gap: 16px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .card-row:last-child { border-bottom: none; }
+
+      .card-row-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        background: rgba(0,120,212,0.12);
+        color: #4da6ff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .card-row-icon.danger { background: rgba(212,59,59,0.12); color: #ff6b6b; }
+      .card-row-icon.success { background: rgba(46,160,67,0.12); color: #4caf50; }
+
+      .card-row-info { flex: 1; min-width: 0; }
+
+      .card-row-label {
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text);
+      }
+
+      .card-row-desc {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-top: 2px;
+      }
+
+      /* ---- Toggle Switch ---- */
+      .toggle {
+        position: relative;
+        width: 40px;
+        height: 22px;
+        flex-shrink: 0;
+        cursor: pointer;
+      }
+
+      .toggle input { opacity: 0; width: 0; height: 0; }
+
+      .toggle-track {
+        position: absolute;
+        inset: 0;
+        background: rgba(255,255,255,0.12);
+        border-radius: 11px;
+        transition: background 0.2s;
+      }
+
+      .toggle input:checked + .toggle-track { background: var(--accent); }
+
+      .toggle-thumb {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 16px;
+        height: 16px;
+        background: #fff;
+        border-radius: 50%;
+        transition: transform 0.2s;
+        pointer-events: none;
+      }
+
+      .toggle input:checked ~ .toggle-thumb { transform: translateX(18px); }
+
+      /* ---- Inputs ---- */
+      .input-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 16px 20px;
+      }
+
+      .input-label {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-secondary);
+      }
+
+      .input-field {
+        width: 100%;
+        padding: 9px 14px;
+        background: var(--bg-input);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        color: var(--text);
+        font-size: 13px;
+        font-family: inherit;
+        outline: none;
+        transition: border-color 0.15s;
+      }
+
+      .input-field:focus { border-color: var(--accent); }
+      .input-field::placeholder { color: var(--text-muted); }
+
+      /* ---- Buttons ---- */
+      .btn {
+        padding: 8px 18px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        font-family: inherit;
+        cursor: pointer;
+        border: none;
+        transition: background 0.15s;
+        flex-shrink: 0;
+      }
+
+      .btn-primary { background: var(--accent); color: #fff; }
+      .btn-primary:hover { background: var(--accent-hover); }
+      .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+      .btn-danger { background: var(--danger); color: #fff; }
+      .btn-danger:hover { background: var(--danger-hover); }
+
+      .btn-secondary {
+        background: rgba(255,255,255,0.07);
+        color: var(--text);
+        border: 1px solid var(--border);
+      }
+      .btn-secondary:hover { background: rgba(255,255,255,0.12); }
+
+      /* ---- Error / Success messages ---- */
+      .msg {
+        font-size: 12px;
+        padding: 4px 0;
+        display: none;
+      }
+      .msg.error { color: var(--danger); }
+      .msg.success { color: var(--success); }
+
+      /* ---- About ---- */
+      .about-logo {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 24px;
+      }
+
+      .about-logo-icon {
+        width: 52px;
+        height: 52px;
+        background: rgba(0,120,212,0.15);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .about-name { font-size: 22px; font-weight: 700; }
+      .about-version { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+
+      .about-info-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 20px;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+      }
+      .about-info-row:last-child { border-bottom: none; }
+      .about-info-key { color: var(--text-secondary); width: 130px; flex-shrink: 0; }
+      .about-info-val { color: var(--text); word-break: break-all; }
+      .about-info-val.clickable {
+        color: #4da6ff;
+        cursor: pointer;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      /* ---- Hotkey badge ---- */
+      .hotkey {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      kbd {
+        display: inline-block;
+        padding: 2px 8px;
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(255,255,255,0.15);
+        border-radius: 4px;
+        font-size: 12px;
+        font-family: 'Cascadia Code', 'Fira Code', monospace;
+        color: var(--text);
+      }
+
+      /* ---- Danger zone ---- */
+      .danger-card {
+        background: rgba(212,59,59,0.06);
+        border-color: rgba(212,59,59,0.2);
+      }
+
+      /* ---- Toast ---- */
+      .toast {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%) translateY(20px);
+        padding: 8px 20px;
+        background: #323232;
+        color: #fff;
+        border-radius: 6px;
+        font-size: 13px;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+        opacity: 0;
+        transition: all 0.25s ease;
+        pointer-events: none;
+        z-index: 100;
+        white-space: nowrap;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+      *:focus-visible { outline: none; }
+
+      /* ---- Plugin Cards ---- */
+      .plugin-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        margin-bottom: 12px;
+        overflow: hidden;
+        transition: border-color 0.15s;
+      }
+
+      .plugin-card.disabled {
+        opacity: 0.55;
+      }
+
+      .plugin-card-header {
+        display: flex;
+        align-items: center;
+        padding: 16px 20px;
+        gap: 16px;
+      }
+
+      .plugin-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: rgba(0,120,212,0.12);
+        color: #4da6ff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .plugin-info { flex: 1; min-width: 0; }
+
+      .plugin-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .plugin-desc {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-top: 3px;
+      }
+
+      .plugin-keyword {
+        display: inline-block;
+        padding: 2px 8px;
+        background: rgba(0,120,212,0.15);
+        color: #4da6ff;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 600;
+        font-family: 'Cascadia Code', 'Fira Code', monospace;
+      }
+
+      .plugin-meta {
+        display: flex;
+        gap: 16px;
+        padding: 10px 20px 14px 76px;
+        border-top: 1px solid var(--border);
+        background: rgba(255,255,255,0.02);
+      }
+
+      .plugin-meta-item {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .plugin-meta-label {
+        font-size: 11px;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+
+      .plugin-meta-val {
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
+
+      /* ---- DB Config Panel ---- */
+      .db-config {
+        border-top: 1px solid var(--border);
+        background: rgba(0,0,0,0.15);
+        padding: 16px 20px;
+        display: none;
+      }
+
+      .db-config.open { display: block; }
+
+      .db-config-title {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        margin-bottom: 14px;
+      }
+
+      .backend-options {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+
+      .backend-option {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.15s;
+        background: rgba(255,255,255,0.03);
+      }
+
+      .backend-option:hover { background: rgba(255,255,255,0.06); }
+
+      .backend-option.selected {
+        border-color: var(--accent);
+        background: rgba(0,120,212,0.1);
+      }
+
+      .backend-option input[type=radio] { display: none; }
+
+      .backend-option-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 16px;
+      }
+
+      .backend-option-text {}
+      .backend-option-name { font-size: 13px; font-weight: 600; color: var(--text); }
+      .backend-option-desc { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+      .mongo-fields {
+        display: none;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .mongo-fields.visible { display: flex; }
+
+      .mongo-status {
+        font-size: 12px;
+        padding: 6px 0;
+        display: none;
+      }
+
+      .mongo-status.ok { color: var(--success); display: block; }
+      .mongo-status.err { color: var(--danger); display: block; }
+
+      .config-actions {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 8px;
+        margin-top: 4px;
+      }
+
+      .btn-config-toggle {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 12px;
+        background: rgba(255,255,255,0.06);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        color: var(--text-secondary);
+        font-size: 12px;
+        font-family: inherit;
+        cursor: pointer;
+        transition: all 0.12s;
+        flex-shrink: 0;
+      }
+
+      .btn-config-toggle:hover { background: rgba(255,255,255,0.1); color: var(--text); }
+
+      .active-backend-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .active-backend-badge.sqlite { background: rgba(46,160,67,0.15); color: #4caf50; }
+      .active-backend-badge.mongodb { background: rgba(0,163,92,0.15); color: #00a35c; }
+
+      /* ---- Migration Prompt ---- */
+      .migration-prompt {
+        border-top: 1px solid rgba(255,165,0,0.2);
+        background: rgba(255,165,0,0.05);
+        padding: 14px 20px;
+        display: none;
+      }
+      .migration-prompt.visible { display: block; }
+      .migration-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        color: var(--text);
+        margin-bottom: 12px;
+      }
+      .migration-info svg { flex-shrink: 0; color: #ffb347; }
+      .migration-actions { display: flex; gap: 8px; }
+      .migration-result {
+        margin-top: 10px;
+        font-size: 12px;
+        min-height: 18px;
+      }
+      .migration-result.ok  { color: var(--success); }
+      .migration-result.err { color: var(--danger); }
+
+      /* ---- Clipboard Config Panel ---- */
+      .clip-config {
+        border-top: 1px solid var(--border);
+        background: rgba(0,0,0,0.15);
+        padding: 16px 20px;
+        display: none;
+      }
+      .clip-config.open { display: block; }
+      .clip-config-title {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        margin-bottom: 14px;
+      }
+      .clip-setting-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 14px;
+      }
+      .clip-setting-label { font-size: 13px; color: var(--text); }
+      .clip-setting-desc  { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+      .clip-number-input {
+        width: 72px;
+        padding: 6px 10px;
+        background: var(--bg-input);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        color: var(--text);
+        font-size: 13px;
+        font-family: inherit;
+        outline: none;
+        text-align: center;
+      }
+      .clip-number-input:focus { border-color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-title">Settings</div>
+        <button class="nav-item active" data-page="general">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/><circle cx="12" cy="12" r="10" opacity=".3"/></svg>
+          General
+        </button>
+        <button class="nav-item" data-page="plugins">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg>
+          Plugins
+        </button>
+        <button class="nav-item" data-page="security">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Security
+        </button>
+        <button class="nav-item" data-page="about">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          About
+        </button>
+      </aside>
+
+      <!-- Content -->
+      <main class="content">
+
+        <!-- General Page -->
+        <div class="page active" id="page-general">
+          <div class="page-title">General</div>
+          <div class="page-subtitle">Startup and appearance preferences</div>
+
+          <div class="card">
+            <div class="card-row">
+              <div class="card-row-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 7 13 17 8 12 1 19"/><polyline points="17 7 23 7 23 13"/></svg>
+              </div>
+              <div class="card-row-info">
+                <div class="card-row-label">Launch at startup</div>
+                <div class="card-row-desc">Start Passcode automatically when you log in</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="toggle-autostart" />
+                <div class="toggle-track"></div>
+                <div class="toggle-thumb"></div>
+              </label>
+            </div>
+
+            <div class="card-row">
+              <div class="card-row-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              </div>
+              <div class="card-row-info">
+                <div class="card-row-label">Global hotkey</div>
+                <div class="card-row-desc">Toggle the launcher window</div>
+              </div>
+              <div class="hotkey">
+                <kbd>Shift</kbd><kbd>Alt</kbd><kbd>Space</kbd>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Plugins Page -->
+        <div class="page" id="page-plugins">
+          <div class="page-title">Plugins</div>
+          <div class="page-subtitle">Enable or disable individual plugins in the launcher</div>
+          <div id="plugins-list"></div>
+        </div>
+
+        <!-- Security Page -->
+        <div class="page" id="page-security">
+          <div class="page-title">Security</div>
+          <div class="page-subtitle">Master password and vault protection</div>
+
+          <!-- App Lock Toggle -->
+          <div class="card">
+            <div class="card-row">
+              <div class="card-row-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </div>
+              <div class="card-row-info">
+                <div class="card-row-label">Require master password</div>
+                <div class="card-row-desc">Lock the app and ask for master password each time it opens</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="toggle-security" checked />
+                <div class="toggle-track"></div>
+                <div class="toggle-thumb"></div>
+              </label>
+            </div>
+          </div>
+
+          <div id="security-warning" style="display:none;margin-bottom:16px;padding:12px 16px;background:rgba(212,59,59,0.08);border:1px solid rgba(212,59,59,0.25);border-radius:8px;font-size:12px;color:#ff8080;line-height:1.5">
+            ⚠️ Master password is <strong>not required</strong>. Anyone with access to this device can open the vault.
+          </div>
+
+          <!-- Change Master Password -->
+          <div class="card" id="change-pw-card">
+            <div class="input-group">
+              <div class="card-row-label" style="font-size:13px;font-weight:600;color:var(--text);padding-bottom:4px;">Change Master Password</div>
+              <div class="input-label">Current Password</div>
+              <input type="password" id="current-password" class="input-field" placeholder="Enter current password" autocomplete="off" />
+              <div class="input-label">New Password</div>
+              <input type="password" id="new-password" class="input-field" placeholder="At least 8 characters" autocomplete="off" />
+              <div class="input-label">Confirm New Password</div>
+              <input type="password" id="confirm-password" class="input-field" placeholder="Repeat new password" autocomplete="off" />
+              <div id="pw-change-error" class="msg error"></div>
+              <div id="pw-change-success" class="msg success"></div>
+              <div style="display:flex;justify-content:flex-end;margin-top:4px;">
+                <button id="btn-change-password" class="btn btn-primary">Update Password</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card danger-card">
+            <div class="card-row">
+              <div class="card-row-icon danger">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </div>
+              <div class="card-row-info">
+                <div class="card-row-label">Delete All Passwords</div>
+                <div class="card-row-desc">Permanently delete all saved passwords. This cannot be undone.</div>
+              </div>
+              <button id="btn-delete-all" class="btn btn-danger">Delete All</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- About Page -->
+        <div class="page" id="page-about">
+          <div class="page-title">About</div>
+          <div class="page-subtitle">Application information</div>
+
+          <div class="about-logo">
+            <div class="about-logo-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0078d4" stroke-width="1.5"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>
+            </div>
+            <div>
+              <div class="about-name">Launcher</div>
+              <div class="about-version">Version 0.1.0</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="about-info-row">
+              <span class="about-info-key">Version</span>
+              <span class="about-info-val">0.1.0</span>
+            </div>
+            <div class="about-info-row">
+              <span class="about-info-key">Built with</span>
+              <span class="about-info-val">Tauri v2 + Vanilla JS</span>
+            </div>
+            <div class="about-info-row">
+              <span class="about-info-key">Encryption</span>
+              <span class="about-info-val">AES-256-GCM + Argon2</span>
+            </div>
+            <div class="about-info-row">
+              <span class="about-info-key">Data location</span>
+              <span class="about-info-val clickable" id="data-path">Loading...</span>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script type="module" src="/src/settings.js"></script>
+  </body>
+</html>
